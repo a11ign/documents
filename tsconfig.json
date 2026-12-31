@@ -1,9 +1,10 @@
 {
-  // `tsc` is the CHECKER here and never the builder (a11ign/toolchain, ADR 0043): Rslib writes `dist`, and `pnpm run typecheck` is
-  // `tsc --noEmit` over this file. Rslib's declaration step reads it too: it refuses a config with no explicit `rootDir`, and it emits a
-  // `.d.ts` for every file this includes, so the tests stay excluded (as they were under `tsc --build`) or `dist/index.test.d.ts` ships.
+  // Every TypeScript file, tests included. `tsc` is the checker here and never the builder (a11ign/toolchain, ADR 0043): `pnpm run typecheck` reads this file,
+  // and so do the lint rules that need types. Rslib builds from `tsconfig.build.json`.
+  // `isolation-smoke.ts` imports the package BY NAME (it runs against the installed tarball), so `paths` points the name at the source:
+  // checked here it needs no `dist`, which a fresh checkout does not have when `typecheck` runs.
   "extends": "@a11ign/toolchain/tsconfig.base.json",
-  "compilerOptions": { "rootDir": "src" },
-  "include": ["src"],
-  "exclude": ["src/**/*.test.ts"]
+  "compilerOptions": { "target": "ES2023", "declaration": false, "noEmit": true, "paths": { "@a11ign/documents": ["./src/index.ts"] } },
+  "include": ["**/*.ts"],
+  "exclude": ["dist", "node_modules"]
 }

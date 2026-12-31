@@ -114,6 +114,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
       - run: pnpm test
       - run: pnpm run smoke
       # The shared layout check (a11ign/toolchain, ADR 0043; a11ign/a11ign#4210): a single-package repository keeps its package at the root. It runs

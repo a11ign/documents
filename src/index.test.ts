@@ -1,6 +1,8 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { looksLikePdfUrl, pdfFindingsFromBytes, scanPdfTagTree } from "./index.js";
+import type { BuildMinimalPdfOptions, WithFetchRun } from "./index.test.types.ts";
 
 /**
  * A minimal, hand-built PDF -- one page, one text run, optionally wrapped in a `/Figure` marked-content
@@ -12,40 +14,51 @@ import { looksLikePdfUrl, pdfFindingsFromBytes, scanPdfTagTree } from "./index.j
  * page's own MCID 0 span (the same linkage a real authoring tool emits, verified against `pdf-lib`'s own
  * reader while writing this test). `lang`/`alt` are independent knobs so each check has a fixture where
  * only the one fact it looks for is missing.
+ * @param options which of those facts the PDF has
  */
-function buildMinimalPdf({ tagged, lang, alt }: { tagged: boolean; lang?: string; alt?: string }): Uint8Array {
-  const objs: string[] = [];
-  let catalog = "<< /Type /Catalog /Pages 2 0 R";
-  if (tagged) catalog += " /StructTreeRoot 6 0 R /MarkInfo << /Marked true >>";
-  if (lang) catalog += ` /Lang (${lang})`;
-  catalog += " >>";
-  objs[1] = catalog;
-  objs[2] = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
-  objs[3] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 5 0 R >> >> "
-    + `/Contents 4 0 R${tagged ? " /StructParents 0" : ""} >>`;
-  const content = tagged
-    ? "/Figure <</MCID 0>> BDC\nBT /F1 16 Tf 50 150 Td (Hello world) Tj ET\nEMC\n"
-    : "BT /F1 16 Tf 50 150 Td (Hello world) Tj ET\n";
-  objs[4] = `<< /Length ${content.length} >>\nstream\n${content}endstream`;
-  objs[5] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-  if (tagged) {
-    objs[6] = "<< /Type /StructTreeRoot /K [7 0 R] >>";
-    objs[7] = "<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R] >>";
-    objs[8] = `<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /K 0${alt ? ` /Alt (${alt})` : ""} >>`;
-  }
-  const n = tagged ? 8 : 5;
+function buildMinimalPdf(options: BuildMinimalPdfOptions): Uint8Array {
+  return pdfOf(options.tagged ? taggedObjects(options) : untaggedObjects(options));
+}
 
+function untaggedObjects({ lang }: BuildMinimalPdfOptions): string[] {
+  return [`<< /Type /Catalog /Pages 2 0 R${lang ? ` /Lang (${lang})` : ""} >>`, ...pageObjects("", TEXT_RUN)];
+}
+
+function taggedObjects({ lang, alt }: BuildMinimalPdfOptions): string[] {
+  return [
+    `<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >>${lang ? ` /Lang (${lang})` : ""} >>`,
+    ...pageObjects(" /StructParents 0", `/Figure <</MCID 0>> BDC\n${TEXT_RUN}EMC\n`),
+    "<< /Type /StructTreeRoot /K [7 0 R] >>",
+    "<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R] >>",
+    `<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /K 0${alt ? ` /Alt (${alt})` : ""} >>`,
+  ];
+}
+
+const TEXT_RUN = "BT /F1 16 Tf 50 150 Td (Hello world) Tj ET\n";
+
+function pageObjects(pageEntries: string, content: string): string[] {
+  return [
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R${pageEntries} >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}endstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+}
+
+/**
+ * The bytes of a PDF that holds `objects`, the first of them its catalog, with the table that says where each one starts.
+ * @param objects each object's text; the first is object 1
+ */
+function pdfOf(objects: readonly string[]): Uint8Array {
   let pdf = "%PDF-1.7\n";
-  const offsets: number[] = [0];
-  for (let i = 1; i <= n; i++) {
-    offsets[i] = Buffer.byteLength(pdf, "latin1");
-    pdf += `${i} 0 obj\n${objs[i]}\nendobj\n`;
+  const offsets: number[] = [];
+  for (const [index, object] of objects.entries()) {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
   }
-  const xrefOffset = Buffer.byteLength(pdf, "latin1");
-  pdf += `xref\n0 ${n + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= n; i++) pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-  pdf += `trailer\n<< /Size ${n + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-  return new Uint8Array(Buffer.from(pdf, "latin1"));
+  const table = offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
+  const size = objects.length + 1;
+  return Buffer.from(`${pdf}xref\n0 ${size}\n0000000000 65535 f \n${table}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF`, "latin1");
 }
 
 test("looksLikePdfUrl: the extension decides, the query string doesn't hide it", () => {
@@ -86,11 +99,15 @@ test("every finding names the pdf-tag-tree layer, so a report can label it", asy
   for (const finding of findings) assert.equal(finding.source, "pdf-tag-tree");
 });
 
-/** Swaps `global.fetch` for the duration of one test, restored even if the test throws. */
-async function withFetch(stub: typeof fetch, run: () => Promise<void>): Promise<void> {
+/**
+ * Swaps `global.fetch` for the duration of one test, restored even if the test throws.
+ * @param stub what stands in for it
+ * @param run the test
+ */
+async function withFetch(stub: typeof fetch, run: WithFetchRun): Promise<void> {
   const real = globalThis.fetch;
-  globalThis.fetch = stub;
   try {
+    globalThis.fetch = stub;
     await run();
   } finally {
     globalThis.fetch = real;
