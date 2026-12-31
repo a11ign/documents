@@ -1,0 +1,7 @@
+{
+  // What Rslib builds. It refuses a config with no explicit `rootDir`, and it emits a `.d.ts` for every file this includes, so the tests stay out.
+  "extends": "@a11ign/toolchain/tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src" },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.types.ts"]
+}
