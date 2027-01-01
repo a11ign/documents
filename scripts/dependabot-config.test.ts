@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkDependabotConfig } from "@a11ign/toolchain/dependabot-config";
+import { checkDependabotConfig } from "@hey-proxie/toolchain/dependabot-config";
 
 test(".github/dependabot.yml is exactly what `dependabot-config --write` produces", () => {
   const result = checkDependabotConfig({ root: fileURLToPath(new URL("..", import.meta.url)) });

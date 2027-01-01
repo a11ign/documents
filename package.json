@@ -27,7 +27,7 @@
   ],
   "scripts": {
     "build": "rslib build",
-    "layout-check": "node node_modules/@a11ign/toolchain/dist/layout-check.mjs",
+    "layout-check": "node node_modules/@hey-proxie/toolchain/dist/layout-check.mjs",
     "lint": "eslint .",
     "prepack": "rslib build",
     "smoke": "tsx scripts/pack-smoke.ts",
@@ -39,9 +39,9 @@
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
-    "@a11ign/toolchain": "0.17.4",
     "@changesets/cli": "3.2.0",
     "@hey-proxie/clean-code-lint": "0.2.0",
+    "@hey-proxie/toolchain": "0.24.0",
     "@rslib/core": "1.1.3",
     "@rstest/core": "0.12.6",
     "@types/node": "26.6.12",

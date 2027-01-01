@@ -49,7 +49,7 @@ Reports through `Report.pdf` (`packages/cli/src/report.ts` in `a11ign/a11ign`) t
 ## Working here
 
 The package is this repository's root: one `package.json`, one `README.md` (this file, also the npm page), one `LICENSE`, no workspace file.
-`pnpm run layout-check` fails on the monorepo shape coming back (`@a11ign/toolchain/layout-check`), and CI runs it.
+`pnpm run layout-check` fails on the monorepo shape coming back (`@hey-proxie/toolchain/layout-check`), and CI runs it.
 
 ```bash
 pnpm install --frozen-lockfile

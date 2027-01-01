@@ -3,7 +3,7 @@
   // and so do the lint rules that need types. Rslib builds from `tsconfig.build.json`.
   // `isolation-smoke.ts` imports the package BY NAME (it runs against the installed tarball), so `paths` points the name at the source:
   // checked here it needs no `dist`, which a fresh checkout does not have when `typecheck` runs.
-  "extends": "@a11ign/toolchain/tsconfig.base.json",
+  "extends": "@hey-proxie/toolchain/tsconfig.base.json",
   "compilerOptions": { "target": "ES2023", "declaration": false, "noEmit": true, "paths": { "@a11ign/documents": ["./src/index.ts"] } },
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"]
