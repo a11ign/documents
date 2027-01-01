@@ -1,6 +1,6 @@
 /**
  * THIS REPOSITORY COUNTS ITS `.js`/`.mjs`/`.cjs` SOURCE AGAINST A COMMITTED BASELINE (a11ign/a11ign#4266; the check is
- * `@a11ign/toolchain/mjs-ratchet`, a11ign/a11ign#4243). The standard is TypeScript source and `.mjs` only as build output.
+ * `@hey-proxie/toolchain/mjs-ratchet`, a11ign/a11ign#4243). The standard is TypeScript source and `.mjs` only as build output.
  * THE BASELINE IS EMPTY (a11ign/a11ign#4281): the last slice is converted, so any `.js`/`.mjs`/`.cjs` file added anywhere fails here.
  *
  * The real tree is read by walking up from THIS FILE to `mjs-ratchet.baseline.json`, so moving the test (the layout flatten, #4212)
@@ -17,7 +17,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { BASELINE_FILE, checkMjsRatchet } from "@a11ign/toolchain/mjs-ratchet";
+import { BASELINE_FILE, checkMjsRatchet } from "@hey-proxie/toolchain/mjs-ratchet";
 
 import type { Committed, WithTreeBody,WithTreeOptions } from "./mjs-ratchet.test.types.ts";
 
